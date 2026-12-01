@@ -70,6 +70,23 @@ UNIFEX_TERM encode_packet(UnifexEnv *env, State *state,
   return res;
 }
 
+UNIFEX_TERM set_inband_fec(UnifexEnv *env, State *state, int mode) {
+  int error = opus_encoder_ctl(state->encoder, OPUS_SET_INBAND_FEC(mode));
+  if (error != OPUS_OK) {
+    return set_inband_fec_result_error(env, get_error(error));
+  }
+  return set_inband_fec_result_ok(env);
+}
+
+UNIFEX_TERM set_packet_loss_perc(UnifexEnv *env, State *state, int percentage) {
+  int error =
+      opus_encoder_ctl(state->encoder, OPUS_SET_PACKET_LOSS_PERC(percentage));
+  if (error != OPUS_OK) {
+    return set_packet_loss_perc_result_error(env, get_error(error));
+  }
+  return set_packet_loss_perc_result_ok(env);
+}
+
 void handle_destroy_state(UnifexEnv *env, State *state) {
   UNIFEX_UNUSED(env);
   if (state->encoder != NULL) {

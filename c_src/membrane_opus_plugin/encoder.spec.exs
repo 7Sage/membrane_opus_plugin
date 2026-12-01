@@ -7,3 +7,11 @@ spec create(input_rate :: int, channels :: int, application :: int, bitrate :: i
 spec encode_packet(state, payload, frame_size :: int) ::
        {:ok :: label, payload}
        | {:error :: label, reason :: atom}
+
+spec set_inband_fec(state, mode :: int) ::
+       (:ok :: label)
+       | {:error :: label, reason :: atom}
+
+spec set_packet_loss_perc(state, percentage :: int) ::
+       (:ok :: label)
+       | {:error :: label, reason :: atom}
