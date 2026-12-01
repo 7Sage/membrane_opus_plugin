@@ -91,6 +91,41 @@ UNIFEX_TERM decode_lost(UnifexEnv *env, State *state, int frame_size) {
   return decode_lost_result(env, &out_payload);
 }
 
+UNIFEX_TERM decode_fec(UnifexEnv *env, State *state, UnifexPayload *in_payload,
+                       int frame_size) {
+  if (frame_size <= 0) {
+    return unifex_raise(env, "invalid frame size");
+  }
+
+  int channels = opus_packet_get_nb_channels(in_payload->data);
+  if (channels < 0) {
+    return unifex_raise(env, (char *)opus_strerror(channels));
+  }
+  if (channels != state->channels) {
+    return unifex_raise(env, "invalid number of channels");
+  }
+
+  unsigned output_size = frame_size * state->channels * sizeof(opus_int16);
+
+  UnifexPayload out_payload;
+  unifex_payload_alloc(env, UNIFEX_PAYLOAD_BINARY, output_size, &out_payload);
+
+  int decoded_samples_per_channel =
+      opus_decode(state->decoder, in_payload->data, in_payload->size,
+                  (opus_int16 *)out_payload.data, frame_size, 1);
+  if (decoded_samples_per_channel < 0) {
+    unifex_payload_release(&out_payload);
+    return unifex_raise(env,
+                        (char *)opus_strerror(decoded_samples_per_channel));
+  }
+  if (decoded_samples_per_channel != frame_size) {
+    unifex_payload_release(&out_payload);
+    return unifex_raise(env, "invalid decoded output size");
+  }
+
+  return decode_fec_result(env, &out_payload);
+}
+
 void handle_destroy_state(UnifexEnv *env, State *state) {
   UNIFEX_UNUSED(env);
 
