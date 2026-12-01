@@ -66,6 +66,31 @@ decode_packet_error:
   return unifex_raise(env, error);
 }
 
+UNIFEX_TERM decode_lost(UnifexEnv *env, State *state, int frame_size) {
+  if (frame_size <= 0) {
+    return unifex_raise(env, "invalid frame size");
+  }
+
+  unsigned output_size = frame_size * state->channels * sizeof(opus_int16);
+
+  UnifexPayload out_payload;
+  unifex_payload_alloc(env, UNIFEX_PAYLOAD_BINARY, output_size, &out_payload);
+
+  int decoded_samples_per_channel = opus_decode(
+      state->decoder, NULL, 0, (opus_int16 *)out_payload.data, frame_size, 0);
+  if (decoded_samples_per_channel < 0) {
+    unifex_payload_release(&out_payload);
+    return unifex_raise(env,
+                        (char *)opus_strerror(decoded_samples_per_channel));
+  }
+  if (decoded_samples_per_channel != frame_size) {
+    unifex_payload_release(&out_payload);
+    return unifex_raise(env, "invalid decoded output size");
+  }
+
+  return decode_lost_result(env, &out_payload);
+}
+
 void handle_destroy_state(UnifexEnv *env, State *state) {
   UNIFEX_UNUSED(env);
 
